@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Select Junction | Smart Traffic</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .main-container {
+            width: 950px;
+            background: white;
+            padding: 35px;
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 8px;
+            color: #222;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #555;
+            margin-bottom: 25px;
+        }
+
+        .city {
+            color: #0d6efd;
+            font-weight: bold;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1.4fr;
+            gap: 25px;
+        }
+
+        .form-card {
+            background: #f8fafc;
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+        }
+
+        select {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #0d6efd;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0b5ed7;
+        }
+
+        #map {
+            width: 100%;
+            height: 420px;
+            border-radius: 12px;
+            border: 1px solid #ddd;
+        }
+
+        .hint {
+            margin-top: 18px;
+            color: #555;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .back-link {
+            display: block;
+            margin-top: 18px;
+            color: #0d6efd;
+            text-decoration: none;
+            text-align: center;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+
+    <h2>Select Junction</h2>
+    <p class="subtitle">
+        Selected City: <span class="city">{{ city }}</span>
+    </p>
+
+    <div class="content">
+
+        <div class="form-card">
+            <h3>Choose Junction</h3>
+
+            <form action="/open-dashboard/{{ role }}" method="POST">
+                <input type="hidden" name="city" value="{{ city }}">
+
+                <select name="junction" id="junctionSelect" required>
+                    <option value="">Select Junction</option>
+
+                    {% for j in junctions %}
+                    <option value="{{ j.junction }}">
+                        {{ j.junction }}
+                    </option>
+                    {% endfor %}
+                </select>
+
+                <button type="submit">Open Dashboard</button>
+            </form>
+
+            <p class="hint">
+                Click any marker on the map to auto-select that junction.
+            </p>
+
+            <a href="/select-city/{{ role }}" class="back-link">
+                ← Change City
+            </a>
+        </div>
+
+        <div id="map"></div>
+    </div>
+</div>
+
+<!-- Hidden JSON -->
+<script id="junction-data" type="application/json">
+{{ junctions | tojson }}
+</script>
+
+<!-- Hidden center coordinates -->
+<div id="map-center"
+     data-lat="{{ map_center_lat }}"
+     data-lng="{{ map_center_lng }}"
+     style="display:none;">
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    const junctions = JSON.parse(
+        document.getElementById("junction-data").textContent
+    );
+
+    const centerDiv = document.getElementById("map-center");
+    const centerLat = parseFloat(centerDiv.dataset.lat);
+    const centerLng = parseFloat(centerDiv.dataset.lng);
+
+    const map = L.map("map").setView(
+        [centerLat, centerLng],
+        13
+    );
+
+    L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            maxZoom: 19,
+            attribution: "© OpenStreetMap"
+        }
+    ).addTo(map);
+
+    junctions.forEach(function(junction) {
+        const lat = parseFloat(junction.latitude);
+        const lng = parseFloat(junction.longitude);
+        const name = junction.junction;
+
+        const marker = L.marker([lat, lng]).addTo(map);
+
+        marker.bindPopup(
+            "<b>" + name + "</b><br><br>" +
+            "<button onclick=\"selectJunction('" + name + "')\" " +
+            "style='padding:6px 10px;background:#0d6efd;color:white;border:none;border-radius:4px;cursor:pointer'>" +
+            "Select Junction</button>"
+        );
+
+        marker.on("click", function () {
+            document.getElementById("junctionSelect").value = name;
+        });
+    });
+
+    function selectJunction(name) {
+        document.getElementById("junctionSelect").value = name;
+    }
+</script>
+
+</body>
+</html>
